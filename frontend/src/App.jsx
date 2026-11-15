@@ -3,7 +3,6 @@ import Register from './pages/Register'
 import Login from './pages/Login'
 import Products from './pages/Products'
 import AddProduct from './pages/AddProduct'
-import { Link } from 'react-router-dom'
 import StockOut from './pages/StockOut'
 
 function Protected({ children }) {
@@ -18,8 +17,9 @@ export default function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/products" element={<Protected><Products /></Protected>} />
         <Route path="/products/new" element={<Protected><AddProduct /></Protected>} />
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="/products/:id/edit" element={<Protected><AddProduct /></Protected>} />
         <Route path="/products/:id/stock-out" element={<Protected><StockOut /></Protected>} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </BrowserRouter>
   )

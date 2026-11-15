@@ -16,3 +16,6 @@ Route::post('/products', [ProductController::class, 'store'])->middleware('auth:
 Route::get('/products', [ProductController::class, 'index'])->middleware('auth:sanctum');
 Route::get('/products/{product}', [ProductController::class, 'show'])->middleware('auth:sanctum');
 Route::put('/products/{product}', [ProductController::class, 'update'])->middleware('auth:sanctum');
+Route::get('/categories', [\App\Http\Controllers\Api\CategoryController::class, 'index'])->middleware('auth:sanctum');
+
+Route::get('/categories', [\App\Http\Controllers\Api\CategoryController::class, 'index'])->middleware('auth:sanctum');

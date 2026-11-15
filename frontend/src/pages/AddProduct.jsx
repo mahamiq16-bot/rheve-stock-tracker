@@ -1,14 +1,43 @@
-import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../api'
 
-const empty = { sku: '', name: '', size: '', colour: '', unit_price: '', quantity: '', reorder_level: '' }
+const empty = {
+  sku: '', name: '', category_id: '', size: '', colour: '',
+  unit_price: '', quantity: '', reorder_level: '',
+}
 
 export default function AddProduct() {
+  const { id } = useParams()
+  const editing = Boolean(id)
   const [form, setForm] = useState(empty)
+  const [categories, setCategories] = useState([])
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const navigate = useNavigate()
+
+  useEffect(() => {
+    const calls = [api.get('/categories')]
+    if (editing) calls.push(api.get(`/products/${id}`))
+    Promise.all(calls)
+      .then(([cats, product]) => {
+        setCategories(cats.data)
+        if (product) {
+          const p = product.data
+          setForm({
+            sku: p.sku ?? '',
+            name: p.name ?? '',
+            category_id: p.category_id ?? '',
+            size: p.size ?? '',
+            colour: p.colour ?? '',
+            unit_price: p.unit_price ?? '',
+            quantity: p.quantity ?? '',
+            reorder_level: p.reorder_level ?? '',
+          })
+        }
+      })
+      .catch(() => navigate('/products'))
+  }, [id, editing, navigate])
 
   const change = (e) => setForm({ ...form, [e.target.name]: e.target.value })
 
@@ -16,11 +45,19 @@ export default function AddProduct() {
     e.preventDefault()
     setErrors({})
     setMessage('')
-    const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v !== ''))
     try {
-      await api.post('/products', body)
-      setMessage('Product added.')
-      setForm(empty)
+      if (editing) {
+        const body = { ...form }
+        delete body.quantity
+        if (body.reorder_level === '') delete body.reorder_level
+        await api.put(`/products/${id}`, body)
+        navigate('/products')
+      } else {
+        const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v !== ''))
+        await api.post('/products', body)
+        setMessage('Product added.')
+        setForm(empty)
+      }
     } catch (err) {
       if (err.response?.status === 422) setErrors(err.response.data.errors)
       else if (err.response?.status === 401) navigate('/login')
@@ -39,17 +76,35 @@ export default function AddProduct() {
   return (
     <div className="card">
       <img src="/rheve-logo.png" alt="Rheve" className="logo logo-center" />
-      <h1>Add product</h1>
+      <h1>{editing ? 'Edit product' : 'Add product'}</h1>
       {message && <div className="banner">{message}</div>}
       <form onSubmit={submit} noValidate>
-        {field('sku', 'SKU')}
+        {field('sku', 'SKU (e.g. RHV-WK-01-BLK-S)')}
         {field('name', 'Product name')}
+        <label>
+          Category
+          <select name="category_id" value={form.category_id} onChange={change}>
+            <option value="">Choose a category</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          {errors.category_id && <span className="error">{errors.category_id[0]}</span>}
+        </label>
         {field('size', 'Size')}
         {field('colour', 'Colour')}
         {field('unit_price', 'Unit price (Rs)', 'number')}
-        {field('quantity', 'Opening quantity', 'number')}
+        {editing
+          ? (
+            <label>
+              Quantity in stock
+              <input value={form.quantity} disabled />
+              <span className="hint">Change stock with stock in / stock out, not here.</span>
+            </label>
+          )
+          : field('quantity', 'Opening quantity', 'number')}
         {field('reorder_level', 'Reorder level', 'number')}
-        <button type="submit">Save product</button>
+        <button type="submit">{editing ? 'Save changes' : 'Save product'}</button>
       </form>
       <p><Link to="/products">Back to product list</Link></p>
     </div>
