@@ -104,3 +104,11 @@ button.danger { background: #8b1a1a; color: #fff; }
 }
 
 td a { white-space: nowrap; }
+
+.card.wide { max-width: 1100px; }
+th, td:nth-child(4), td:nth-child(5), td:last-child { white-space: nowrap; }
+td:last-child a { margin-right: 2px; }
+
+.card.wide { max-width: 1100px; }
+th, td:nth-child(4), td:nth-child(5), td:last-child { white-space: nowrap; }
+td:last-child a { margin-right: 2px; }

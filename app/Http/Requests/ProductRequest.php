@@ -35,16 +35,20 @@ class ProductRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'sku.required'          => 'SKU is required.',
-            'sku.regex'             => 'SKU must look like RHV-WK-01-BLK-S.',
-            'sku.unique'            => 'A product with this SKU already exists.',
-            'name.required'         => 'Product name is required.',
-            'unit_price.required'   => 'Unit price is required.',
-            'unit_price.min'        => 'Unit price cannot be negative.',
-            'quantity.integer'      => 'Quantity must be a whole number.',
-            'quantity.min'          => 'Quantity cannot be negative.',
-            'reorder_level.integer' => 'Reorder level must be a whole number.',
-            'reorder_level.min'     => 'Reorder level cannot be negative.',
+            'sku.required'           => 'Enter a SKU, for example RHV-WK-01-BLK-S.',
+            'sku.max'                => 'SKU must be 50 characters or fewer.',
+            'sku.regex'              => 'SKU must look like RHV-WK-01-BLK-S.',
+            'sku.unique'             => 'A product with this SKU already exists.',
+            'name.required'          => 'Enter the product name.',
+            'name.max'               => 'Product name must be 255 characters or fewer.',
+            'category_id.exists'     => 'Choose a category from the list.',
+            'unit_price.required'    => 'Enter the unit price, for example 6500.',
+            'unit_price.numeric'     => 'Unit price must be a number, for example 6500.',
+            'unit_price.min'         => 'Unit price cannot be negative.',
+            'quantity.integer'       => 'Quantity must be a whole number.',
+            'quantity.min'           => 'Quantity cannot be negative.',
+            'reorder_level.integer'  => 'Reorder level must be a whole number.',
+            'reorder_level.min'      => 'Reorder level cannot be negative.',
         ];
     }
 }
