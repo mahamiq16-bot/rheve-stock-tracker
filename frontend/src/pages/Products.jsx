@@ -58,8 +58,12 @@ export default function Products() {
             <table>
               <thead>
                 <tr>
-                  <th>SKU</th><th>Name</th><th>Category</th>
-                  <th>Quantity</th><th>Reorder level</th>
+                  <th>SKU</th>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Quantity</th>
+                  <th>Reorder level</th>
+                  <th></th>
                 </tr>
               </thead>
               <tbody>
@@ -70,6 +74,10 @@ export default function Products() {
                     <td>{p.category?.name || '-'}</td>
                     <td>{p.quantity}</td>
                     <td>{p.reorder_level}</td>
+                    <td>
+                      <Link to={`/products/${p.id}/edit`}>Edit</Link>{' · '}
+                      <Link to={`/products/${p.id}/stock-out`}>Stock out</Link>
+                    </td>
                   </tr>
                 ))}
               </tbody>
