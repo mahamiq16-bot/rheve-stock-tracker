@@ -1,3 +1,4 @@
+import StockBadge from '../StockBadge'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api'
@@ -72,7 +73,7 @@ export default function Products() {
                     <td>{p.sku}</td>
                     <td>{p.name}</td>
                     <td>{p.category?.name || '-'}</td>
-                    <td>{p.quantity}</td>
+                    <td>{p.quantity}<StockBadge product={p} /></td>
                     <td>{p.reorder_level}</td>
                     <td>
                       <Link to={`/products/${p.id}/edit`}>Edit</Link>{' · '}

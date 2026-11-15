@@ -89,3 +89,10 @@ form select {
   font-size: 15px; border: 1px solid #d6d1c9; border-radius: 2px; background: #fff;
 }
 button.danger { background: #8b1a1a; color: #fff; }
+
+.badge {
+  display: inline-block; margin-left: 8px; padding: 2px 8px;
+  font-size: 11px; letter-spacing: .04em; text-transform: uppercase; border-radius: 2px;
+}
+.badge-low { background: #fff4d6; color: #7a5200; border: 1px solid #e8c766; }
+.badge-out { background: #8b1a1a; color: #fff; }
