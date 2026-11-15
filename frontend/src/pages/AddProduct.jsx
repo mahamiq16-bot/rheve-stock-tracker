@@ -16,7 +16,6 @@ export default function AddProduct() {
     e.preventDefault()
     setErrors({})
     setMessage('')
-    // send only the fields the keeper filled in
     const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v !== ''))
     try {
       await api.post('/products', body)
@@ -39,6 +38,7 @@ export default function AddProduct() {
 
   return (
     <div className="card">
+      <img src="/rheve-logo.png" alt="Rheve" className="logo logo-center" />
       <h1>Add product</h1>
       {message && <div className="banner">{message}</div>}
       <form onSubmit={submit} noValidate>

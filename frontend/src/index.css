@@ -1,12 +1,84 @@
-body { margin: 0; font-family: system-ui, sans-serif; background: #f6f5f3; color: #1f1f1f; }
-.card { max-width: 380px; margin: 8vh auto; background: #fff; padding: 28px; border-radius: 10px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
-h1 { margin: 0 0 18px; font-size: 22px; }
-label { display: block; margin-top: 14px; font-size: 14px; }
-input { width: 100%; box-sizing: border-box; padding: 10px; margin-top: 6px; border: 1px solid #c9c9c9; border-radius: 6px; font-size: 15px; }
-.error { color: #b3261e; font-size: 13px; margin-top: 4px; }
-.banner { background: #fdecea; color: #b3261e; padding: 10px; border-radius: 6px; margin-bottom: 8px; font-size: 14px; }
-button { margin-top: 20px; width: 100%; padding: 11px; border: 0; border-radius: 6px; background: #1f1f1f; color: #fff; font-size: 15px; cursor: pointer; }
-button:disabled { opacity: .6; cursor: default; }
-.link { margin-top: 16px; font-size: 14px; text-align: center; }
-.topbar { display: flex; justify-content: space-between; align-items: center; max-width: 900px; margin: 24px auto; padding: 0 16px; }
-.topbar button { width: auto; margin: 0; padding: 8px 14px; }
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f7f5f2;
+  color: #111;
+  font-family: 'Helvetica Neue', Arial, sans-serif;
+}
+
+.logo { height: 80px; width: auto; display: block; }
+.logo-center { margin: 0 auto 28px; height: 64px; }
+
+.topbar {
+  background: #fff;
+  border-bottom: 1px solid #e8e4de;
+  padding: 14px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.topbar span { display: flex; align-items: center; gap: 12px; font-size: 14px; }
+
+.card {
+  background: #fff;
+  border: 1px solid #e8e4de;
+  border-radius: 4px;
+  max-width: 460px;
+  margin: 48px auto;
+  padding: 36px;
+}
+.card.wide { max-width: 1000px; }
+
+h1 {
+  margin: 0 0 20px;
+  font-weight: 500;
+  font-size: 18px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+form label { display: block; margin-bottom: 14px; font-size: 13px; color: #444; }
+form input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 11px 12px;
+  font-size: 15px;
+  border: 1px solid #d6d1c9;
+  border-radius: 2px;
+  background: #fff;
+}
+form input:focus { outline: none; border-color: #111; }
+
+.error { display: block; margin-top: 4px; font-size: 12px; color: #b42318; }
+
+.banner {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  font-size: 14px;
+  border: 1px solid #d6d1c9;
+  background: #faf8f5;
+}
+.banner.error-banner { color: #b42318; border-color: #f0c7c2; background: #fdf3f2; }
+
+button {
+  background: #111;
+  color: #fff;
+  border: 0;
+  border-radius: 2px;
+  padding: 11px 18px;
+  font-size: 14px;
+  letter-spacing: .05em;
+  cursor: pointer;
+}
+button:hover { background: #333; }
+form button[type="submit"] { width: 100%; margin-top: 6px; }
+
+a { color: #111; }
+
+table { width: 100%; border-collapse: collapse; margin-top: 16px; }
+th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+th { font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: #666; }
+td:first-child { white-space: nowrap; }

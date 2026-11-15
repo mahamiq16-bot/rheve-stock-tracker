@@ -8,6 +8,10 @@ use App\Models\Product;
 
 class ProductController extends Controller
 {
+    public function index()
+{
+    return response()->json(Product::with('category:id,name')->orderBy('name')->get());
+}
     public function store(ProductRequest $request)
     {
         $product = Product::create($request->validated());
