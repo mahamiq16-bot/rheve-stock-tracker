@@ -21,3 +21,5 @@ Route::get('/categories', [\App\Http\Controllers\Api\CategoryController::class, 
 Route::get('/categories', [\App\Http\Controllers\Api\CategoryController::class, 'index'])->middleware('auth:sanctum');
 
 Route::delete('/products/{product}', [\App\Http\Controllers\Api\ProductController::class, 'destroy'])->middleware('auth:sanctum');
+
+Route::post('/products/{product}/stock-in', [\App\Http\Controllers\Api\StockMovementController::class, 'stockIn'])->middleware('auth:sanctum');

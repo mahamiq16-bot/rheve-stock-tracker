@@ -93,6 +93,7 @@ export default function StockOut() {
         </table>
       )}
 
+      <p><Link to={`/products/${id}/stock-in`}>Stock in instead</Link></p>
       <p><Link to="/products">Back to product list</Link></p>
     </div>
   )

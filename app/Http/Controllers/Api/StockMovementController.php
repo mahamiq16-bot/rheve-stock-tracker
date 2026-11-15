@@ -49,4 +49,27 @@ class StockMovementController extends Controller
             'movement' => $movement->load('user:id,name'),
         ], 201);
     }
-}
+
+    public function stockIn(\App\Http\Requests\StockInRequest $request, \App\Models\Product $product)
+    {
+        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $product) {
+            $locked = \App\Models\Product::lockForUpdate()->findOrFail($product->id);
+            $qty = $request->integer('quantity');
+
+            $locked->increment('quantity', $qty);
+
+            $movement = \App\Models\StockMovement::create([
+                'product_id' => $locked->id,
+                'user_id' => $request->user()->id,
+                'type' => 'in',
+                'quantity' => $qty,
+                'reason' => $request->input('reason'),
+                'note' => $request->input('note'),
+                'occurred_at' => $request->filled('occurred_at') ? \Illuminate\Support\Carbon::parse($request->input('occurred_at'))->setTimezone(config('app.timezone')) : now(),
+            ]);
+
+            return [$locked->fresh(), $movement->load('user:id,name')];
+        });
+
+        return response()->json(['product' => $result[0], 'movement' => $result[1]], 201);
+    }}
