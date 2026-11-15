@@ -7,6 +7,7 @@ export default function Products() {
   const [user, setUser] = useState(null)
   const [products, setProducts] = useState([])
   const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -30,6 +31,12 @@ export default function Products() {
       navigate('/login')
     }
   }
+
+  const q = query.trim().toLowerCase()
+  const visible = q === ''
+    ? products
+    : products.filter((p) =>
+        (p.name || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q))
 
   return (
     <>
@@ -56,33 +63,48 @@ export default function Products() {
         {products.length > 0 && (
           <>
             <p><Link to="/products/new">+ Add product</Link></p>
-            <table>
-              <thead>
-                <tr>
-                  <th>SKU</th>
-                  <th>Name</th>
-                  <th>Category</th>
-                  <th>Quantity</th>
-                  <th>Reorder level</th>
-                  <th></th>
-                </tr>
-              </thead>
-              <tbody>
-                {products.map((p) => (
-                  <tr key={p.id}>
-                    <td>{p.sku}</td>
-                    <td>{p.name}</td>
-                    <td>{p.category?.name || '-'}</td>
-                    <td>{p.quantity}<StockBadge product={p} /></td>
-                    <td>{p.reorder_level}</td>
-                    <td>
-                      <Link to={`/products/${p.id}/edit`}>Edit</Link>{' · '}
-                      <Link to={`/products/${p.id}/stock-out`}>Stock out</Link>
-                    </td>
+
+            <input
+              className="search"
+              type="search"
+              placeholder="Search by name or SKU"
+              aria-label="Search products by name or SKU"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+
+            {visible.length === 0 && <p>No products match</p>}
+
+            {visible.length > 0 && (
+              <table>
+                <thead>
+                  <tr>
+                    <th>SKU</th>
+                    <th>Name</th>
+                    <th>Category</th>
+                    <th>Quantity</th>
+                    <th>Reorder level</th>
+                    <th></th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {visible.map((p) => (
+                    <tr key={p.id}>
+                      <td>{p.sku}</td>
+                      <td>{p.name}</td>
+                      <td>{p.category?.name || '-'}</td>
+                      <td>{p.quantity}<StockBadge product={p} /></td>
+                      <td>{p.reorder_level}</td>
+                      <td>
+                        <Link to={`/products/${p.id}/edit`}>Edit</Link>{' \u00b7 '}
+                        <Link to={`/products/${p.id}/stock-in`}>Stock in</Link>{' \u00b7 '}
+                        <Link to={`/products/${p.id}/stock-out`}>Stock out</Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
           </>
         )}
       </div>
