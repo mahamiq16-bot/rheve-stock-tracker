@@ -32,4 +32,13 @@ class ProductController extends Controller
 
         return response()->json($product->fresh()->load('category:id,name'));
     }
-}
+
+    public function destroy(Product $product)
+    {
+        \Illuminate\Support\Facades\DB::transaction(function () use ($product) {
+            $product->movements()->delete();
+            $product->delete();
+        });
+
+        return response()->noContent();
+    }}

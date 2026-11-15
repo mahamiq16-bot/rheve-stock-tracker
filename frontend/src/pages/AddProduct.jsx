@@ -14,6 +14,7 @@ export default function AddProduct() {
   const [categories, setCategories] = useState([])
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -65,6 +66,19 @@ export default function AddProduct() {
     }
   }
 
+  const remove = async () => {
+    try {
+      await api.delete(`/products/${id}`)
+      navigate('/products')
+    } catch (err) {
+      if (err.response?.status === 401) navigate('/login')
+      else {
+        setConfirming(false)
+        setMessage('Could not delete. Try again.')
+      }
+    }
+  }
+
   const field = (name, label, type = 'text') => (
     <label>
       {label}
@@ -106,6 +120,20 @@ export default function AddProduct() {
         {field('reorder_level', 'Reorder level', 'number')}
         <button type="submit">{editing ? 'Save changes' : 'Save product'}</button>
       </form>
+      {editing && !confirming && (
+        <p>
+          <button type="button" className="danger" onClick={() => setConfirming(true)}>
+            Delete product
+          </button>
+        </p>
+      )}
+      {editing && confirming && (
+        <div className="banner">
+          <p>Delete <strong>{form.sku}</strong>? This cannot be undone.</p>
+          <button type="button" className="danger" onClick={remove}>Yes, delete</button>{' '}
+          <button type="button" onClick={() => setConfirming(false)}>Cancel</button>
+        </div>
+      )}
       <p><Link to="/products">Back to product list</Link></p>
     </div>
   )
