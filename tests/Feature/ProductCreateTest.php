@@ -15,7 +15,7 @@ class ProductCreateTest extends TestCase
     private function valid(array $override = []): array
     {
         return array_merge([
-            'sku' => 'RH-SW-001',
+            'sku' => 'RHV-WK-01-BLK-S',
             'name' => 'Wool Sweater',
             'unit_price' => 2500,
             'quantity' => 10,
@@ -29,15 +29,15 @@ class ProductCreateTest extends TestCase
 
         $this->postJson('/api/products', $this->valid())
             ->assertCreated()
-            ->assertJsonPath('sku', 'RH-SW-001');
+            ->assertJsonPath('sku', 'RHV-WK-01-BLK-S');
 
-        $this->assertDatabaseHas('products', ['sku' => 'RH-SW-001', 'quantity' => 10]);
+        $this->assertDatabaseHas('products', ['sku' => 'RHV-WK-01-BLK-S', 'quantity' => 10]);
     }
 
     public function test_duplicate_sku_is_rejected(): void
     {
         Sanctum::actingAs(User::factory()->create());
-        Product::create(['sku' => 'RH-SW-001', 'name' => 'Old', 'unit_price' => 100]);
+        Product::create(['sku' => 'RHV-WK-01-BLK-S', 'name' => 'Old', 'unit_price' => 100]);
 
         $this->postJson('/api/products', $this->valid())
             ->assertStatus(422)
