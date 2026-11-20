@@ -91,7 +91,7 @@ export default function AddProduct() {
     <div className="card">
       <img src="/rheve-logo.png" alt="Rheve" className="logo logo-center" />
       <h1>{editing ? 'Edit product' : 'Add product'}</h1>
-            {message && <div className="banner">{message}</div>}
+      {!editing && <p className="hint">Adding many products? <Link to="/products/import">Import a CSV file</Link></p>}
       {message && <div className="banner">{message}</div>}
       <form onSubmit={submit} noValidate>
         {field('sku', 'SKU (e.g. RHV-WK-01-BLK-S)')}
