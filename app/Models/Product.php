@@ -22,4 +22,22 @@ class Product extends Model
     {
         return $this->hasMany(StockMovement::class);
     }
+
+    public function stockStatus(): string
+    {
+        if ($this->quantity <= 0) {
+            return 'out';
+        }
+
+        if ($this->quantity <= $this->reorder_level) {
+            return 'low';
+        }
+
+        return 'ok';
+    }
+
+    public function canTakeOut(int $amount): bool
+    {
+        return $amount >= 1 && $amount <= $this->quantity;
+    }
 }
