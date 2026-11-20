@@ -38,6 +38,13 @@ export default function Products() {
     : products.filter((p) =>
         (p.name || '').toLowerCase().includes(q) || (p.sku || '').toLowerCase().includes(q))
 
+  const addButtons = (
+    <p>
+      <Link to="/products/new"><button type="button">+ Add one product</button></Link>{' '}
+      <Link to="/products/import"><button type="button">Import from CSV</button></Link>
+    </p>
+  )
+
   return (
     <>
       <div className="topbar">
@@ -56,13 +63,13 @@ export default function Products() {
         {!loading && products.length === 0 && (
           <>
             <p>No products yet</p>
-            <p><Link to="/products/new"><button type="button">Add product</button></Link></p>
+            {addButtons}
           </>
         )}
 
         {products.length > 0 && (
           <>
-            <p><Link to="/products/new">+ Add product</Link></p>
+            {addButtons}
 
             <input
               className="search"

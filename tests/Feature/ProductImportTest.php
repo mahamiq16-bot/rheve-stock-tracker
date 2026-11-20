@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Category;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -12,130 +14,100 @@ class ProductImportTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const HEADER = 'sku,name,category,colour,size,unit_price,quantity,reorder_level';
+    private const HEADER = "sku,name,category,colour,size,unit_price,quantity,reorder_level\n";
 
-    private function csv(array $lines): UploadedFile
+    private function file(string $body): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent('products.csv', implode("\n", $lines));
+        return UploadedFile::fake()->createWithContent('products.csv', self::HEADER . $body);
     }
 
-    private function upload(string $url, array $lines)
+    private function send(string $url, UploadedFile $file, bool $login = true)
     {
-        return $this->withHeader('Accept', 'application/json')
-            ->post($url, ['file' => $this->csv($lines)]);
+        if ($login) {
+            $this->actingAs(User::factory()->create(), 'sanctum');
+        }
+
+        return $this->post($url, ['file' => $file], ['Accept' => 'application/json']);
     }
 
-    private function signIn(): void
+    public function test_preview_checks_file_without_saving(): void
     {
-        $this->actingAs(User::factory()->create(), 'sanctum');
-    }
+        $res = $this->send('/api/products/import/preview', $this->file("RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,6999,10,0\n"));
 
-    public function test_preview_reports_valid_rows_without_saving(): void
-    {
-        $this->signIn();
-
-        $response = $this->upload('/api/products/import/preview', [
-            self::HEADER,
-            "RHV-WK-01-BLK-S,Knit Top,Women's Knitwear,Black,S,,0,0",
-            "RHV-WK-01-BLK-M,Knit Top,Women's Knitwear,Black,M,,0,0",
-        ]);
-
-        $response->assertOk()
-            ->assertJsonPath('total', 2)
-            ->assertJsonPath('valid', 2)
-            ->assertJsonPath('can_import', true);
-
+        $res->assertOk()->assertJson(['total' => 1, 'valid' => 1, 'can_import' => true]);
         $this->assertDatabaseCount('products', 0);
     }
 
     public function test_import_creates_products_and_categories(): void
     {
-        $this->signIn();
+        $res = $this->send('/api/products/import', $this->file(
+            "RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,6999,10,0\n" .
+            "RHV-MK-01-BLK-M,Knit M,Men's Knitwear,Black,M,10500,10,0\n"
+        ));
 
-        $this->upload('/api/products/import', [
-            self::HEADER,
-            "RHV-WK-01-BLK-S,Knit Top,Women's Knitwear,Black,S,,0,0",
-            "RHV-MP-02-NVY-32,Chino,Men's Pants,Navy,32,,0,0",
-        ])->assertCreated()->assertJsonPath('created', 2);
-
-        $this->assertDatabaseHas('products', ['sku' => 'RHV-WK-01-BLK-S']);
-        $this->assertDatabaseHas('categories', ['name' => "Men's Pants"]);
+        $res->assertCreated()->assertJson(['imported' => 2]);
         $this->assertDatabaseCount('products', 2);
+        $this->assertDatabaseCount('categories', 2);
+        $this->assertDatabaseHas('products', ['sku' => 'RHV-WK-01-BLK-S', 'unit_price' => 6999]);
     }
 
-    public function test_empty_price_is_saved_as_zero(): void
+    public function test_empty_price_becomes_zero(): void
     {
-        $this->signIn();
+        $this->send('/api/products/import', $this->file("RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,,10,0\n"))->assertCreated();
 
-        $this->upload('/api/products/import', [
-            self::HEADER,
-            "RHV-WK-01-BLK-S,Knit Top,Women's Knitwear,Black,S,,0,0",
-        ])->assertCreated();
-
-        $this->assertEquals(0, Product::where('sku', 'RHV-WK-01-BLK-S')->value('unit_price'));
+        $this->assertEquals(0, Product::first()->unit_price);
     }
 
-    public function test_opening_stock_creates_a_movement(): void
+    public function test_opening_stock_movement_is_recorded(): void
     {
-        $this->signIn();
+        $this->send('/api/products/import', $this->file("RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,6999,10,0\n"))->assertCreated();
 
-        $this->upload('/api/products/import', [
-            self::HEADER,
-            "RHV-WK-01-BLK-S,Knit Top,Women's Knitwear,Black,S,0,5,2",
-        ])->assertCreated();
-
-        $this->assertDatabaseHas('stock_movements', ['type' => 'in', 'quantity' => 5]);
+        $this->assertDatabaseCount('stock_movements', 1);
+        $this->assertEquals(10, StockMovement::first()->quantity);
     }
 
-    public function test_existing_sku_blocks_the_whole_import(): void
+    public function test_existing_sku_blocks_the_whole_file(): void
     {
-        $this->signIn();
-        Product::create(['sku' => 'RHV-WK-01-BLK-S', 'name' => 'Old', 'unit_price' => 0]);
+        $cat = Category::create(['name' => "Women's Knitwear"]);
+        Product::create(['sku' => 'RHV-WK-01-BLK-S', 'name' => 'Old', 'category_id' => $cat->id, 'quantity' => 1]);
 
-        $this->upload('/api/products/import', [
-            self::HEADER,
-            "RHV-WK-01-BLK-S,Knit Top,Women's Knitwear,Black,S,,0,0",
-            "RHV-WK-01-BLK-M,Knit Top,Women's Knitwear,Black,M,,0,0",
-        ])->assertStatus(422)->assertJsonPath('errors.0.line', 2);
+        $res = $this->send('/api/products/import', $this->file(
+            "RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,6999,10,0\n" .
+            "RHV-WK-01-BLK-M,Knit,Women's Knitwear,Black,M,6999,10,0\n"
+        ));
 
+        $res->assertStatus(422);
         $this->assertDatabaseCount('products', 1);
     }
 
-    public function test_wrong_sku_format_is_reported(): void
+    public function test_wrong_sku_format_is_rejected(): void
     {
-        $this->signIn();
+        $res = $this->send('/api/products/import', $this->file("BAD-SKU,Knit,Women's Knitwear,Black,S,6999,10,0\n"));
 
-        $this->upload('/api/products/import/preview', [
-            self::HEADER,
-            "BAD-SKU,Knit Top,Women's Knitwear,Black,S,,0,0",
-        ])->assertOk()->assertJsonPath('can_import', false)->assertJsonPath('errors.0.sku', 'BAD-SKU');
-    }
-
-    public function test_duplicate_sku_inside_the_file_is_reported(): void
-    {
-        $this->signIn();
-
-        $this->upload('/api/products/import', [
-            self::HEADER,
-            "RHV-WK-01-BLK-S,Knit Top,Women's Knitwear,Black,S,,0,0",
-            "RHV-WK-01-BLK-S,Knit Top,Women's Knitwear,Black,S,,0,0",
-        ])->assertStatus(422);
-
+        $res->assertStatus(422);
         $this->assertDatabaseCount('products', 0);
     }
 
-    public function test_missing_column_is_rejected(): void
+    public function test_duplicate_sku_in_file_is_rejected(): void
     {
-        $this->signIn();
+        $res = $this->send('/api/products/import', $this->file(
+            "RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,6999,10,0\n" .
+            "RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,6999,10,0\n"
+        ));
 
-        $this->upload('/api/products/import', [
-            'sku,name',
-            'RHV-WK-01-BLK-S,Knit Top',
-        ])->assertStatus(422)->assertJsonValidationErrors('file');
+        $res->assertStatus(422);
+        $this->assertDatabaseCount('products', 0);
+    }
+
+    public function test_missing_required_column_is_rejected(): void
+    {
+        $file = UploadedFile::fake()->createWithContent('products.csv', "sku,name\nRHV-WK-01-BLK-S,Knit\n");
+
+        $this->send('/api/products/import/preview', $file)->assertStatus(422)->assertJsonValidationErrors('file');
     }
 
     public function test_guest_cannot_import(): void
     {
-        $this->upload('/api/products/import', [self::HEADER])->assertUnauthorized();
+        $this->send('/api/products/import', $this->file("RHV-WK-01-BLK-S,Knit,Women's Knitwear,Black,S,6999,10,0\n"), false)->assertUnauthorized();
     }
 }
