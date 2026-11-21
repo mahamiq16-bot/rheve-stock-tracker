@@ -133,6 +133,7 @@ export default function AddProduct() {
           <p>Delete <strong>{form.sku}</strong>? This cannot be undone.</p>
           <button type="button" className="danger" onClick={remove}>Yes, delete</button>{' '}
           <button type="button" onClick={() => setConfirming(false)}>Cancel</button>
+          {' '}<Link to="/scan"><button type="button">Scan sale</button></Link>
         </div>
       )}
       <p><Link to="/products">Back to product list</Link></p>

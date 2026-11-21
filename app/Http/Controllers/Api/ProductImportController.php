@@ -158,29 +158,3 @@ class ProductImportController extends Controller
                 $errors[] = ['row' => $line, 'sku' => $row['sku'], 'message' => 'Duplicate SKU in this file (also on row ' . $seen[$row['sku']] . ').'];
                 continue;
             }
-            $seen[$row['sku']] = $line;
-
-            $rows[] = $row;
-        }
-        fclose($handle);
-
-        // Reject SKUs that already exist in the database
-        $existing = Product::whereIn('sku', array_column($rows, 'sku'))->pluck('sku')->all();
-        if ($existing) {
-            $existing = array_flip($existing);
-            $ok = [];
-            foreach ($rows as $row) {
-                if (isset($existing[$row['sku']])) {
-                    $errors[] = ['row' => $seen[$row['sku']], 'sku' => $row['sku'], 'message' => 'This SKU already exists.'];
-                } else {
-                    $ok[] = $row;
-                }
-            }
-            $rows = $ok;
-        }
-
-        usort($errors, fn ($a, $b) => $a['row'] <=> $b['row']);
-
-        return ['total' => $total, 'rows' => $rows, 'errors' => $errors];
-    }
-}

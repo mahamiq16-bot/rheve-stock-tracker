@@ -41,7 +41,8 @@ export default function Products() {
   const addButtons = (
     <p>
       <Link to="/products/new"><button type="button">+ Add one product</button></Link>{' '}
-      <Link to="/products/import"><button type="button">Import from CSV</button></Link>
+      <Link to="/products/import"><button type="button">Import from CSV</button></Link>{' '}
+      <Link to="/scan"><button type="button">Scan sale</button></Link>
     </p>
   )
 
