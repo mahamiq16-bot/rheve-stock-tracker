@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import api from '../api'
 
+const REASONS = ['Sale', 'Damaged', 'Return to supplier', 'Other']
+
 export default function ScanOut() {
   const [products, setProducts] = useState([])
   const [code, setCode] = useState('')
-  const [result, setResult] = useState(null) // { ok: boolean, text: string }
-  const [log, setLog] = useState([])
+  const [rows, setRows] = useState([]) // [{ product, quantity }]
+  const [reason, setReason] = useState('Sale')
+  const [result, setResult] = useState(null) // { ok, text }
+  const [rowErrors, setRowErrors] = useState({}) // { rowIndex: 'message' }
   const [busy, setBusy] = useState(false)
   const inputRef = useRef(null)
   const navigate = useNavigate()
@@ -27,59 +31,107 @@ export default function ScanOut() {
         .slice(0, 8)
     : []
 
-  const pickSuggestion = (p) => {
-    setCode(p.sku)
-    inputRef.current?.focus()
+  const addProduct = (product) => {
+    setResult(null)
+    setRowErrors({})
+    setRows((list) => {
+      const i = list.findIndex((r) => r.product.id === product.id)
+      if (i === -1) return [...list, { product, quantity: 1 }]
+      return list.map((r, n) => (n === i ? { ...r, quantity: Number(r.quantity || 0) + 1 } : r))
+    })
   }
 
-  const scan = async (e) => {
+  const scan = (e) => {
     e.preventDefault()
     const sku = code.trim().toUpperCase()
     if (!sku) return
 
     let product = products.find((p) => (p.sku || '').toUpperCase() === sku)
-    if (!product && suggestions.length === 1) {
-      product = suggestions[0]
-    }
+    if (!product && suggestions.length === 1) product = suggestions[0]
 
     setCode('')
     if (!product) {
-      setResult({ ok: false, text: `No product with SKU ${sku}.` })
+      setResult({ ok: false, text: 'No product with this SKU.' })
+      return
+    }
+    addProduct(product)
+  }
+
+  const setQuantity = (index, value) => {
+    setRowErrors({})
+    setRows((list) => list.map((r, n) => (n === index ? { ...r, quantity: value } : r)))
+  }
+
+  const removeRow = (index) => {
+    setRowErrors({})
+    setRows((list) => list.filter((_, n) => n !== index))
+  }
+
+  const confirm = async () => {
+    setResult(null)
+    setRowErrors({})
+
+    const bad = {}
+    rows.forEach((r, n) => {
+      const qty = Number(r.quantity)
+      if (!Number.isInteger(qty) || qty < 1) bad[n] = 'Quantity must be at least 1'
+    })
+    if (Object.keys(bad).length) {
+      setRowErrors(bad)
       return
     }
 
     setBusy(true)
     try {
-      const res = await api.post(`/products/${product.id}/stock-out`, {
-        quantity: 1,
-        reason: 'Sold (scan)',
+      const res = await api.post('/stock-out/batch', {
+        reason,
+        items: rows.map((r) => ({ product_id: r.product.id, quantity: Number(r.quantity) })),
       })
-      const updated = res.data.product
-      setProducts((list) => list.map((p) => (p.id === updated.id ? updated : p)))
-      setResult({ ok: true, text: `${product.sku} ${product.name}: 1 out, ${updated.quantity} left.` })
-      setLog((l) => [{ sku: product.sku, name: product.name, left: updated.quantity, at: new Date() }, ...l])
+      const updated = res.data.products
+      setProducts((list) => list.map((p) => updated.find((u) => u.id === p.id) || p))
+      setResult({ ok: true, text: `${res.data.message} Reason: ${reason}.` })
+      setRows([])
     } catch (err) {
       if (err.response?.status === 401) return navigate('/login')
-      const msg = err.response?.data?.errors?.quantity?.[0]
-      setResult({
-        ok: false,
-        text: msg ? `${product.sku}: ${msg}.` : 'Something went wrong. Try again.',
-      })
+      const errors = err.response?.data?.errors
+      if (err.response?.status === 422 && errors) {
+        const perRow = {}
+        let general = ''
+        Object.entries(errors).forEach(([key, msgs]) => {
+          const m = key.match(/^items\.(\d+)\./)
+          if (m) perRow[Number(m[1])] = msgs[0]
+          else general = general || msgs[0]
+        })
+        setRowErrors(perRow)
+        setResult({
+          ok: false,
+          text: Object.keys(perRow).length
+            ? 'Nothing was saved. Fix the rows marked below.'
+            : general || 'Nothing was saved.',
+        })
+      } else {
+        setResult({ ok: false, text: 'Something went wrong. Nothing was saved.' })
+      }
     } finally {
       setBusy(false)
     }
   }
 
+  const totalUnits = rows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0)
+
   return (
     <div className="card wide">
       <img src="/rheve-logo.png" alt="Rheve" className="logo logo-center" />
-      <h1>Scan sale</h1>
+      <h1>Scan out</h1>
       <p className="hint">
-        Scan a product code, or type part of the SKU or name and pick from the list. Each scan takes 1 unit out of stock.
+        Scan a product code, or type part of the SKU or name and pick from the list. Scanning the same
+        product again adds 1. Nothing is saved until you press Confirm.
       </p>
 
       {result && (
-        <div className={result.ok ? 'banner' : 'error-banner'}>{result.text}</div>
+        <div className={result.ok ? 'banner' : 'error-banner'} style={{ marginBottom: 16 }}>
+          {result.text}
+        </div>
       )}
 
       <form onSubmit={scan} noValidate>
@@ -102,7 +154,7 @@ export default function ScanOut() {
               <li key={p.id}>
                 <button
                   type="button"
-                  onClick={() => pickSuggestion(p)}
+                  onClick={() => { addProduct(p); setCode('') }}
                   style={{
                     display: 'flex', justifyContent: 'space-between', width: '100%',
                     background: 'transparent', color: '#111', textAlign: 'left',
@@ -118,27 +170,63 @@ export default function ScanOut() {
           </ul>
         )}
 
-        <button type="submit" disabled={busy}>Take out 1</button>
+        <button type="submit" disabled={busy}>Add to list</button>
       </form>
 
-      {log.length > 0 && (
+      <h1 style={{ marginTop: 32 }}>Scan list</h1>
+      {rows.length === 0 && <p>Nothing scanned yet.</p>}
+
+      {rows.length > 0 && (
         <>
-          <h1 style={{ marginTop: 32 }}>This session</h1>
           <table>
             <thead>
-              <tr><th>Time</th><th>SKU</th><th>Name</th><th>Left</th></tr>
+              <tr>
+                <th>SKU</th><th>Name</th><th>Colour</th><th>Size</th>
+                <th>In stock</th><th>Quantity</th><th></th>
+              </tr>
             </thead>
             <tbody>
-              {log.map((r, i) => (
-                <tr key={i}>
-                  <td>{r.at.toLocaleTimeString()}</td>
-                  <td>{r.sku}</td>
-                  <td>{r.name}</td>
-                  <td>{r.left}</td>
+              {rows.map((r, i) => (
+                <tr key={r.product.id}>
+                  <td>{r.product.sku}</td>
+                  <td>{r.product.name}</td>
+                  <td>{r.product.colour || '-'}</td>
+                  <td>{r.product.size || '-'}</td>
+                  <td>{r.product.quantity}</td>
+                  <td>
+                    <input
+                      type="number"
+                      min="1"
+                      value={r.quantity}
+                      onChange={(e) => setQuantity(i, e.target.value)}
+                      style={{ width: 80 }}
+                      disabled={busy}
+                    />
+                    {rowErrors[i] && <span className="error">{rowErrors[i]}</span>}
+                  </td>
+                  <td>
+                    <button type="button" onClick={() => removeRow(i)} disabled={busy}>Remove</button>
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          <label style={{ marginTop: 16 }}>
+            Reason
+            <select value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy}>
+              {REASONS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+
+          <p>
+            <button type="button" onClick={confirm} disabled={busy}>
+              Confirm: take out {totalUnits} item(s)
+            </button>{' '}
+            <button type="button" onClick={() => { setRows([]); setRowErrors({}); setResult(null) }} disabled={busy}>
+              Clear list
+            </button>
+          </p>
         </>
       )}
 

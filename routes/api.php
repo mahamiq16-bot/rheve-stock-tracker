@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\ProductImportController;
+use App\Http\Controllers\Api\BatchStockOutController;
+
 
 Route::get('/products/{product}/movements', [StockMovementController::class, 'index'])->middleware('auth:sanctum');
 Route::post('/products/{product}/stock-out', [StockMovementController::class, 'stockOut'])->middleware('auth:sanctum');
@@ -26,3 +28,4 @@ Route::delete('/products/{product}', [\App\Http\Controllers\Api\ProductControlle
 Route::post('/products/{product}/stock-in', [\App\Http\Controllers\Api\StockMovementController::class, 'stockIn'])->middleware('auth:sanctum');
 Route::post('/products/import/preview', [ProductImportController::class, 'preview'])->middleware('auth:sanctum');
 Route::post('/products/import', [ProductImportController::class, 'store'])->middleware('auth:sanctum');
+Route::post('/stock-out/batch', [BatchStockOutController::class, 'store'])->middleware('auth:sanctum');
