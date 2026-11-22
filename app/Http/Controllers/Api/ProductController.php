@@ -6,19 +6,28 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Models\Product;
 use App\Models\StockMovement;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class ProductController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return response()->json(Product::with('category:id,name')->orderBy('name')->get());
+        $products = Product::with('category:id,name')->orderBy('name')->get();
+
+        if ($request->user()->isAdmin()) {
+            $products->each->makeVisible('cost_price');
+        }
+
+        return response()->json($products);
     }
 
     public function store(ProductRequest $request)
     {
-        $product = DB::transaction(function () use ($request) {
-            $product = Product::create($request->validated());
+        $data = $this->allowedData($request);
+
+        $product = DB::transaction(function () use ($request, $data) {
+            $product = Product::create($data);
 
             if ($product->quantity > 0) {
                 StockMovement::create([
@@ -34,19 +43,22 @@ class ProductController extends Controller
             return $product;
         });
 
-        return response()->json($product->fresh(), 201);
+        return response()->json($this->forUser($product->fresh(), $request), 201);
     }
 
-    public function show(Product $product)
+    public function show(Request $request, Product $product)
     {
-        return response()->json($product);
+        return response()->json($this->forUser($product, $request));
     }
 
     public function update(ProductRequest $request, Product $product)
     {
-        $product->update($request->safe()->except('quantity'));
+        $data = $this->allowedData($request);
+        unset($data['quantity']);
 
-        return response()->json($product->fresh());
+        $product->update($data);
+
+        return response()->json($this->forUser($product->fresh(), $request));
     }
 
     public function destroy(Product $product)
@@ -57,5 +69,21 @@ class ProductController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    private function allowedData(ProductRequest $request): array
+    {
+        $data = $request->validated();
+
+        if (! $request->user()->isAdmin()) {
+            unset($data['cost_price']);
+        }
+
+        return $data;
+    }
+
+    private function forUser(Product $product, Request $request): Product
+    {
+        return $request->user()->isAdmin() ? $product->makeVisible('cost_price') : $product;
     }
 }

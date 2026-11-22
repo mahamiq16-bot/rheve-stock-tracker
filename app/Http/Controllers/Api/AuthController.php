@@ -14,10 +14,15 @@ class AuthController extends Controller
     public function register(RegisterRequest $request)
     {
         $user = User::create($request->validated());
+
+        if (User::count() === 1) {
+            $user->forceFill(['role' => 'admin'])->save();
+        }
+
         $token = $user->createToken('auth')->plainTextToken;
 
         return response()->json([
-            'user' => $user,
+            'user' => $user->fresh(),
             'token' => $token,
         ], 201);
     }

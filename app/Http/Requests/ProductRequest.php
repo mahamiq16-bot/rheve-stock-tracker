@@ -27,6 +27,7 @@ class ProductRequest extends FormRequest
             'size'          => 'nullable|string|max:50',
             'colour'        => 'nullable|string|max:50',
             'unit_price'    => 'required|numeric|min:0',
+            'cost_price'    => 'nullable|numeric|min:0',
             'quantity'      => 'sometimes|integer|min:0',
             'reorder_level' => 'sometimes|integer|min:0',
         ];
@@ -45,6 +46,8 @@ class ProductRequest extends FormRequest
             'unit_price.required'    => 'Enter the unit price, for example 6500.',
             'unit_price.numeric'     => 'Unit price must be a number, for example 6500.',
             'unit_price.min'         => 'Unit price cannot be negative.',
+            'cost_price.numeric'     => 'Cost price must be a number, for example 4200.',
+            'cost_price.min'         => 'Cost price cannot be negative.',
             'quantity.integer'       => 'Quantity must be a whole number.',
             'quantity.min'           => 'Quantity cannot be negative.',
             'reorder_level.integer'  => 'Reorder level must be a whole number.',

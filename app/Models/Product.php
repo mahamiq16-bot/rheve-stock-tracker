@@ -8,11 +8,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Product extends Model
 {
-    protected $fillable = [
+        protected $fillable = [
         'sku', 'name', 'category_id', 'supplier_id', 'unit', 'size',
-        'colour', 'unit_price', 'quantity', 'reorder_level', 'photo_path',
+        'colour', 'unit_price', 'cost_price', 'quantity', 'reorder_level', 'photo_path',
     ];
 
+    protected $hidden = ['cost_price'];
+    
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);

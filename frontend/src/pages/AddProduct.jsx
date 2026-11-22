@@ -4,7 +4,7 @@ import api from '../api'
 
 const empty = {
   sku: '', name: '', category_id: '', size: '', colour: '',
-  unit_price: '', quantity: '', reorder_level: '',
+  unit_price: '', cost_price: '', quantity: '', reorder_level: '',
 }
 
 export default function AddProduct() {
@@ -12,17 +12,19 @@ export default function AddProduct() {
   const editing = Boolean(id)
   const [form, setForm] = useState(empty)
   const [categories, setCategories] = useState([])
+  const [isAdmin, setIsAdmin] = useState(false)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [confirming, setConfirming] = useState(false)
   const navigate = useNavigate()
 
   useEffect(() => {
-    const calls = [api.get('/categories')]
+    const calls = [api.get('/categories'), api.get('/user')]
     if (editing) calls.push(api.get(`/products/${id}`))
     Promise.all(calls)
-      .then(([cats, product]) => {
+      .then(([cats, user, product]) => {
         setCategories(cats.data)
+        setIsAdmin(user.data.role === 'admin')
         if (product) {
           const p = product.data
           setForm({
@@ -32,6 +34,7 @@ export default function AddProduct() {
             size: p.size ?? '',
             colour: p.colour ?? '',
             unit_price: p.unit_price ?? '',
+            cost_price: p.cost_price ?? '',
             quantity: p.quantity ?? '',
             reorder_level: p.reorder_level ?? '',
           })
@@ -51,10 +54,12 @@ export default function AddProduct() {
         const body = { ...form }
         delete body.quantity
         if (body.reorder_level === '') delete body.reorder_level
+        if (!isAdmin) delete body.cost_price
         await api.put(`/products/${id}`, body)
         navigate('/products')
       } else {
         const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v !== ''))
+        if (!isAdmin) delete body.cost_price
         await api.post('/products', body)
         setMessage('Product added.')
         setForm(empty)
@@ -108,7 +113,8 @@ export default function AddProduct() {
         </label>
         {field('size', 'Size')}
         {field('colour', 'Colour')}
-        {field('unit_price', 'Unit price (Rs)', 'number')}
+        {field('unit_price', 'Selling price (Rs)', 'number')}
+        {isAdmin && field('cost_price', 'Cost price (Rs) - admin only', 'number')}
         {editing
           ? (
             <label>
@@ -133,7 +139,6 @@ export default function AddProduct() {
           <p>Delete <strong>{form.sku}</strong>? This cannot be undone.</p>
           <button type="button" className="danger" onClick={remove}>Yes, delete</button>{' '}
           <button type="button" onClick={() => setConfirming(false)}>Cancel</button>
-          {' '}<Link to="/scan"><button type="button">Scan sale</button></Link>
         </div>
       )}
       <p><Link to="/products">Back to product list</Link></p>
