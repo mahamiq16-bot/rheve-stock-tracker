@@ -56,7 +56,8 @@ export default function AddProduct() {
         if (body.reorder_level === '') delete body.reorder_level
         if (!isAdmin) delete body.cost_price
         await api.put(`/products/${id}`, body)
-        navigate('/products')
+        setMessage('Changes saved.')
+        window.scrollTo({ top: 0, behavior: 'smooth' })
       } else {
         const body = Object.fromEntries(Object.entries(form).filter(([, v]) => v !== ''))
         if (!isAdmin) delete body.cost_price
