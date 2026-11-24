@@ -7,13 +7,15 @@ const REASONS = ['Sale', 'Damaged', 'Return to supplier', 'Other']
 export default function ScanOut() {
   const [products, setProducts] = useState([])
   const [code, setCode] = useState('')
-  const [rows, setRows] = useState([]) // [{ product, quantity }]
+  const [rows, setRows] = useState([]) // [{ product, quantity, price }]
   const [reason, setReason] = useState('Sale')
   const [result, setResult] = useState(null) // { ok, text }
-  const [rowErrors, setRowErrors] = useState({}) // { rowIndex: 'message' }
+  const [rowErrors, setRowErrors] = useState({}) // { rowIndex: { quantity, sale_price } }
   const [busy, setBusy] = useState(false)
   const inputRef = useRef(null)
   const navigate = useNavigate()
+
+  const isSale = reason === 'Sale'
 
   useEffect(() => {
     api.get('/products')
@@ -36,7 +38,7 @@ export default function ScanOut() {
     setRowErrors({})
     setRows((list) => {
       const i = list.findIndex((r) => r.product.id === product.id)
-      if (i === -1) return [...list, { product, quantity: 1 }]
+      if (i === -1) return [...list, { product, quantity: 1, price: product.unit_price ?? '' }]
       return list.map((r, n) => (n === i ? { ...r, quantity: Number(r.quantity || 0) + 1 } : r))
     })
   }
@@ -57,9 +59,9 @@ export default function ScanOut() {
     addProduct(product)
   }
 
-  const setQuantity = (index, value) => {
+  const setField = (index, field, value) => {
     setRowErrors({})
-    setRows((list) => list.map((r, n) => (n === index ? { ...r, quantity: value } : r)))
+    setRows((list) => list.map((r, n) => (n === index ? { ...r, [field]: value } : r)))
   }
 
   const removeRow = (index) => {
@@ -74,7 +76,15 @@ export default function ScanOut() {
     const bad = {}
     rows.forEach((r, n) => {
       const qty = Number(r.quantity)
-      if (!Number.isInteger(qty) || qty < 1) bad[n] = 'Quantity must be at least 1'
+      if (!Number.isInteger(qty) || qty < 1) {
+        bad[n] = { ...bad[n], quantity: 'Quantity must be at least 1' }
+      }
+      if (isSale) {
+        const price = Number(r.price)
+        if (r.price === '' || r.price === null) bad[n] = { ...bad[n], sale_price: 'Enter the sale price.' }
+        else if (Number.isNaN(price)) bad[n] = { ...bad[n], sale_price: 'Sale price must be a number.' }
+        else if (price < 0) bad[n] = { ...bad[n], sale_price: 'Sale price cannot be negative.' }
+      }
     })
     if (Object.keys(bad).length) {
       setRowErrors(bad)
@@ -85,7 +95,11 @@ export default function ScanOut() {
     try {
       const res = await api.post('/stock-out/batch', {
         reason,
-        items: rows.map((r) => ({ product_id: r.product.id, quantity: Number(r.quantity) })),
+        items: rows.map((r) => ({
+          product_id: r.product.id,
+          quantity: Number(r.quantity),
+          ...(isSale ? { sale_price: Number(r.price) } : {}),
+        })),
       })
       const updated = res.data.products
       setProducts((list) => list.map((p) => updated.find((u) => u.id === p.id) || p))
@@ -98,9 +112,11 @@ export default function ScanOut() {
         const perRow = {}
         let general = ''
         Object.entries(errors).forEach(([key, msgs]) => {
-          const m = key.match(/^items\.(\d+)\./)
-          if (m) perRow[Number(m[1])] = msgs[0]
-          else general = general || msgs[0]
+          const m = key.match(/^items\.(\d+)\.(\w+)$/)
+          if (m) {
+            const n = Number(m[1])
+            perRow[n] = { ...perRow[n], [m[2]]: msgs[0] }
+          } else general = general || msgs[0]
         })
         setRowErrors(perRow)
         setResult({
@@ -118,6 +134,8 @@ export default function ScanOut() {
   }
 
   const totalUnits = rows.reduce((sum, r) => sum + (Number(r.quantity) || 0), 0)
+  const totalValue = rows.reduce(
+    (sum, r) => sum + (Number(r.quantity) || 0) * (Number(r.price) || 0), 0)
 
   return (
     <div className="card wide">
@@ -178,11 +196,20 @@ export default function ScanOut() {
 
       {rows.length > 0 && (
         <>
+          <label style={{ marginBottom: 16 }}>
+            Reason
+            <select value={reason} onChange={(e) => { setReason(e.target.value); setRowErrors({}) }} disabled={busy}>
+              {REASONS.map((x) => <option key={x} value={x}>{x}</option>)}
+            </select>
+          </label>
+
           <table>
             <thead>
               <tr>
                 <th>SKU</th><th>Name</th><th>Colour</th><th>Size</th>
-                <th>In stock</th><th>Quantity</th><th></th>
+                <th>In stock</th><th>Quantity</th>
+                {isSale && <th>Sale price (Rs)</th>}
+                <th></th>
               </tr>
             </thead>
             <tbody>
@@ -198,12 +225,25 @@ export default function ScanOut() {
                       type="number"
                       min="1"
                       value={r.quantity}
-                      onChange={(e) => setQuantity(i, e.target.value)}
+                      onChange={(e) => setField(i, 'quantity', e.target.value)}
                       style={{ width: 80 }}
                       disabled={busy}
                     />
-                    {rowErrors[i] && <span className="error">{rowErrors[i]}</span>}
+                    {rowErrors[i]?.quantity && <span className="error">{rowErrors[i].quantity}</span>}
                   </td>
+                  {isSale && (
+                    <td>
+                      <input
+                        type="number"
+                        min="0"
+                        value={r.price}
+                        onChange={(e) => setField(i, 'price', e.target.value)}
+                        style={{ width: 110 }}
+                        disabled={busy}
+                      />
+                      {rowErrors[i]?.sale_price && <span className="error">{rowErrors[i].sale_price}</span>}
+                    </td>
+                  )}
                   <td>
                     <button type="button" onClick={() => removeRow(i)} disabled={busy}>Remove</button>
                   </td>
@@ -212,12 +252,7 @@ export default function ScanOut() {
             </tbody>
           </table>
 
-          <label style={{ marginTop: 16 }}>
-            Reason
-            <select value={reason} onChange={(e) => setReason(e.target.value)} disabled={busy}>
-              {REASONS.map((x) => <option key={x} value={x}>{x}</option>)}
-            </select>
-          </label>
+          {isSale && <p><strong>Sale total: Rs {totalValue.toLocaleString()}</strong></p>}
 
           <p>
             <button type="button" onClick={confirm} disabled={busy}>

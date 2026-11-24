@@ -8,8 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class StockMovement extends Model
 {
     protected $fillable = [
-        'product_id', 'user_id', 'type', 'quantity', 'reason', 'note', 'occurred_at',
+        'product_id', 'user_id', 'type', 'quantity', 'reason', 'note',
+        'sale_price', 'cost_price', 'occurred_at',
     ];
+
+    protected $hidden = ['cost_price'];
 
     protected $casts = ['occurred_at' => 'datetime'];
 

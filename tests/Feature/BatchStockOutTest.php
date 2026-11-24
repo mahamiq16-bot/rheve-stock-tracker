@@ -29,8 +29,8 @@ class BatchStockOutTest extends TestCase
         $this->postJson('/api/stock-out/batch', [
             'reason' => 'Sale',
             'items' => [
-                ['product_id' => $a->id, 'quantity' => 2],
-                ['product_id' => $b->id, 'quantity' => 1],
+                ['product_id' => $a->id, 'quantity' => 2, 'sale_price' => 6500],
+                ['product_id' => $b->id, 'quantity' => 1, 'sale_price' => 6500],
             ],
         ])->assertCreated();
 
@@ -51,8 +51,8 @@ class BatchStockOutTest extends TestCase
         $this->postJson('/api/stock-out/batch', [
             'reason' => 'Sale',
             'items' => [
-                ['product_id' => $a->id, 'quantity' => 3],
-                ['product_id' => $b->id, 'quantity' => 5],
+                ['product_id' => $a->id, 'quantity' => 3, 'sale_price' => 6500],
+                ['product_id' => $b->id, 'quantity' => 5, 'sale_price' => 6500],
             ],
         ])->assertStatus(422)
             ->assertJsonValidationErrors(['items.1.quantity' => 'Only 2 in stock']);
@@ -95,7 +95,7 @@ class BatchStockOutTest extends TestCase
         foreach ([0, -1, 2.5, 'abc'] as $bad) {
             $this->postJson('/api/stock-out/batch', [
                 'reason' => 'Sale',
-                'items' => [['product_id' => $a->id, 'quantity' => $bad]],
+                'items' => [['product_id' => $a->id, 'quantity' => $bad, 'sale_price' => 6500]],
             ])->assertStatus(422)->assertJsonValidationErrors('items.0.quantity');
         }
 
@@ -110,8 +110,8 @@ class BatchStockOutTest extends TestCase
         $this->postJson('/api/stock-out/batch', [
             'reason' => 'Sale',
             'items' => [
-                ['product_id' => $a->id, 'quantity' => 1],
-                ['product_id' => $a->id, 'quantity' => 1],
+                ['product_id' => $a->id, 'quantity' => 1, 'sale_price' => 6500],
+                ['product_id' => $a->id, 'quantity' => 1, 'sale_price' => 6500],
             ],
         ])->assertStatus(422);
 
@@ -124,7 +124,7 @@ class BatchStockOutTest extends TestCase
 
         $this->postJson('/api/stock-out/batch', [
             'reason' => 'Sale',
-            'items' => [['product_id' => $a->id, 'quantity' => 1]],
+            'items' => [['product_id' => $a->id, 'quantity' => 1, 'sale_price' => 6500]],
         ])->assertStatus(401);
     }
 }

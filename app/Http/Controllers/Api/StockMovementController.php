@@ -3,19 +3,26 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\StockInRequest;
 use App\Http\Requests\StockOutRequest;
 use App\Models\Product;
 use App\Models\StockMovement;
+use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class StockMovementController extends Controller
 {
-    public function index(Product $product)
+    public function index(Request $request, Product $product)
     {
-        return response()->json(
-            $product->movements()->with('user:id,name')->latest('occurred_at')->latest('id')->get()
-        );
+        $movements = $product->movements()->with('user:id,name')->latest('occurred_at')->latest('id')->get();
+
+        if ($request->user()->isAdmin()) {
+            $movements->each->makeVisible('cost_price');
+        }
+
+        return response()->json($movements);
     }
 
     public function stockOut(StockOutRequest $request, Product $product)
@@ -50,26 +57,29 @@ class StockMovementController extends Controller
         ], 201);
     }
 
-    public function stockIn(\App\Http\Requests\StockInRequest $request, \App\Models\Product $product)
+    public function stockIn(StockInRequest $request, Product $product)
     {
-        $result = \Illuminate\Support\Facades\DB::transaction(function () use ($request, $product) {
-            $locked = \App\Models\Product::lockForUpdate()->findOrFail($product->id);
+        $result = DB::transaction(function () use ($request, $product) {
+            $locked = Product::lockForUpdate()->findOrFail($product->id);
             $qty = $request->integer('quantity');
 
             $locked->increment('quantity', $qty);
 
-            $movement = \App\Models\StockMovement::create([
+            $movement = StockMovement::create([
                 'product_id' => $locked->id,
                 'user_id' => $request->user()->id,
                 'type' => 'in',
                 'quantity' => $qty,
                 'reason' => $request->input('reason'),
                 'note' => $request->input('note'),
-                'occurred_at' => $request->filled('occurred_at') ? \Illuminate\Support\Carbon::parse($request->input('occurred_at'))->setTimezone(config('app.timezone')) : now(),
+                'occurred_at' => $request->filled('occurred_at')
+                    ? Carbon::parse($request->input('occurred_at'))->setTimezone(config('app.timezone'))
+                    : now(),
             ]);
 
             return [$locked->fresh(), $movement->load('user:id,name')];
         });
 
         return response()->json(['product' => $result[0], 'movement' => $result[1]], 201);
-    }}
+    }
+}
