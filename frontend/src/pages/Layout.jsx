@@ -47,6 +47,14 @@ export default function Layout() {
               {l.label}
             </NavLink>
           ))}
+          {user?.role === 'admin' && (
+            <NavLink
+              to="/expenses"
+              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
+            >
+              Expenses
+            </NavLink>
+          )}
         </nav>
       </aside>
 
