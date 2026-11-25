@@ -7,6 +7,7 @@ import StockOut from './pages/StockOut'
 import StockIn from './pages/StockIn'
 import ImportProducts from './pages/ImportProducts'
 import ScanOut from './pages/ScanOut'
+import Layout from './pages/Layout'
 
 function Protected({ children }) {
   return localStorage.getItem('token') ? children : <Navigate to="/login" replace />
@@ -18,15 +19,18 @@ export default function App() {
       <Routes>
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/products" element={<Protected><Products /></Protected>} />
-        <Route path="/products/new" element={<Protected><AddProduct /></Protected>} />
-        <Route path="/products/:id/edit" element={<Protected><AddProduct /></Protected>} />
-        <Route path="/products/:id/stock-out" element={<Protected><StockOut /></Protected>} />
-        <Route path="/products/:id/stock-in" element={<Protected><StockIn /></Protected>} />
+
+        <Route element={<Protected><Layout /></Protected>}>
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/new" element={<AddProduct />} />
+          <Route path="/products/import" element={<ImportProducts />} />
+          <Route path="/products/:id/edit" element={<AddProduct />} />
+          <Route path="/products/:id/stock-out" element={<StockOut />} />
+          <Route path="/products/:id/stock-in" element={<StockIn />} />
+          <Route path="/scan" element={<ScanOut />} />
+        </Route>
+
         <Route path="*" element={<Navigate to="/login" replace />} />
-        <Route path="/products/import" element={<Protected><ImportProducts /></Protected>} />
-        <Route path="/scan" element={<Protected><ScanOut /></Protected>} />
-        
       </Routes>
     </BrowserRouter>
   )
