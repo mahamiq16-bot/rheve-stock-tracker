@@ -120,4 +120,9 @@ class ExpenseTest extends TestCase
 
         $this->assertDatabaseHas('expenses', ['id' => $expense->id, 'amount' => 15000]);
     }
+        public function test_guest_cannot_use_expenses(): void
+    {
+        $this->getJson('/api/expenses')->assertUnauthorized();
+        $this->postJson('/api/expenses', $this->valid())->assertUnauthorized();
+    }
 }

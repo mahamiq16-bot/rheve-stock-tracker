@@ -26,7 +26,7 @@ Route::post('/products/{product}/stock-in', [\App\Http\Controllers\Api\StockMove
 Route::post('/products/import/preview', [ProductImportController::class, 'preview'])->middleware('auth:sanctum');
 Route::post('/products/import', [ProductImportController::class, 'store'])->middleware('auth:sanctum');
 Route::post('/stock-out/batch', [BatchStockOutController::class, 'store'])->middleware('auth:sanctum');
-Route::get('/expenses', [ExpenseController::class, 'index']);
-Route::post('/expenses', [ExpenseController::class, 'store']);
-Route::put('/expenses/{expense}', [ExpenseController::class, 'update']);
-Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy']);
+Route::get('/expenses', [ExpenseController::class, 'index'])->middleware('auth:sanctum');
+Route::post('/expenses', [ExpenseController::class, 'store'])->middleware('auth:sanctum');
+Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->middleware('auth:sanctum');
+Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->middleware('auth:sanctum');

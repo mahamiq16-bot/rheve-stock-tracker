@@ -22,6 +22,7 @@ export default function Expenses() {
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
   const [blocked, setBlocked] = useState(false);
+  const [search, setSearch] = useState('');
 
   const load = () => {
     api.get('/expenses', { params: { month } })
@@ -84,6 +85,32 @@ export default function Expenses() {
   const err = (name) => errors[name] && <div style={{ color: '#b00020', fontSize: 13 }}>{errors[name]}</div>;
   const categories = Object.entries(data.totals.by_category);
 
+  const q = search.trim().toLowerCase();
+  const visible = data.expenses.filter((x) =>
+    !q || [x.expense_date, x.category, x.note || '', String(x.amount)].some((v) => v.toLowerCase().includes(q))
+  );
+  const visibleTotal = Math.round(visible.reduce((sum, x) => sum + Number(x.amount), 0) * 100) / 100;
+
+  // Downloads what is on screen (so a search is respected) as a CSV that opens in Excel.
+  const downloadCsv = () => {
+    // Stops text starting with = + - @ from being run as a formula in Excel.
+    const safe = (v) => (/^[=+\-@]/.test(v) ? `'${v}` : v);
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['Date', 'Category', 'Note', 'Amount (Rs)'],
+      ...visible.map((x) => [x.expense_date, x.category, safe(x.note || ''), x.amount]),
+      ['Total', '', '', visibleTotal],
+    ];
+    const csv = '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `rheve-expenses-${month}${q ? '-filtered' : ''}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div>
       <div className="page-head">
@@ -136,15 +163,28 @@ export default function Expenses() {
       </form>
 
       <div className="table-card">
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search by category, note, date or amount"
+          style={{ width: '100%', marginBottom: 12 }}
+        />
         <table>
           <thead>
             <tr><th>Date</th><th>Category</th><th>Note</th><th>Amount</th><th></th></tr>
           </thead>
           <tbody>
-            {data.expenses.length === 0 && (
-              <tr><td colSpan="5">No expenses recorded for this month.</td></tr>
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan="5">
+                  {data.expenses.length === 0
+                    ? 'No expenses recorded for this month.'
+                    : 'No expenses match your search.'}
+                </td>
+              </tr>
             )}
-            {data.expenses.map((x) => (
+            {visible.map((x) => (
               <tr key={x.id}>
                 <td>{x.expense_date}</td>
                 <td>{x.category}</td>
@@ -159,6 +199,27 @@ export default function Expenses() {
             ))}
           </tbody>
         </table>
+
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 12,
+            paddingTop: 12,
+            borderTop: '1px solid #e5e5e0',
+          }}
+        >
+          <button type="button" className="secondary" onClick={downloadCsv} disabled={visible.length === 0}>
+            Download CSV (opens in Excel)
+          </button>
+          <strong>
+            {q
+              ? `Total of ${visible.length} matching ${visible.length === 1 ? 'expense' : 'expenses'}: `
+              : 'Total shown: '}
+            {money(visibleTotal)}
+          </strong>
+        </div>
       </div>
     </div>
   );
