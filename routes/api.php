@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\StockMovementController;
 use App\Http\Controllers\Api\ProductImportController;
 use App\Http\Controllers\Api\BatchStockOutController;
 use App\Http\Controllers\Api\ExpenseController;
+use App\Http\Controllers\Api\ProfitLossController;
 
 Route::get('/products/{product}/movements', [StockMovementController::class, 'index'])->middleware('auth:sanctum');
 Route::post('/products/{product}/stock-out', [StockMovementController::class, 'stockOut'])->middleware('auth:sanctum');
@@ -30,3 +31,4 @@ Route::get('/expenses', [ExpenseController::class, 'index'])->middleware('auth:s
 Route::post('/expenses', [ExpenseController::class, 'store'])->middleware('auth:sanctum');
 Route::put('/expenses/{expense}', [ExpenseController::class, 'update'])->middleware('auth:sanctum');
 Route::delete('/expenses/{expense}', [ExpenseController::class, 'destroy'])->middleware('auth:sanctum');
+Route::get('/profit-loss', ProfitLossController::class)->middleware('auth:sanctum');

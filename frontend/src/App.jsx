@@ -9,6 +9,7 @@ import ImportProducts from './pages/ImportProducts'
 import ScanOut from './pages/ScanOut'
 import Layout from './pages/Layout'
 import Expenses from './pages/Expenses';
+import ProfitLoss from './pages/ProfitLoss';
 
 function Protected({ children }) {
   return localStorage.getItem('token') ? children : <Navigate to="/login" replace />
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="/products/:id/stock-in" element={<StockIn />} />
           <Route path="/scan" element={<ScanOut />} />
           <Route path="/expenses" element={<Expenses />} />
+          <Route path="/profit-loss" element={<ProfitLoss />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />
