@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Expense;
+use App\Models\FundContribution;
+use App\Models\LaunchFund;
 use App\Models\StockMovement;
 use Carbon\Carbon;
 
@@ -43,6 +45,12 @@ class ProfitLossCalculator
         $gross = round($revenue - $cost, 2);
         $net = round($gross - $expensesTotal, 2);
 
+        // Launch fund: a suggested set-aside (a percentage of a profit) and the amount actually recorded.
+        $fund = LaunchFund::first();
+        $percent = $fund ? (int) $fund->set_aside_percent : 0;
+        $suggested = $net > 0 ? round($net * $percent / 100, 2) : 0.0;
+        $recorded = round((float) (FundContribution::where('month', $month)->value('amount') ?? 0), 2);
+
         return [
             'month' => $month,
             'revenue' => $revenue,
@@ -52,6 +60,11 @@ class ProfitLossCalculator
             'expenses_total' => $expensesTotal,
             'expenses_by_category' => $byCategory,
             'net_profit' => $net,
+            'launch_set' => $fund !== null,
+            'set_aside_percent' => $percent,
+            'set_aside_suggested' => $suggested,
+            'set_aside_recorded' => $recorded,
+            'net_after_set_aside' => round($net - $recorded, 2),
             'units_sold' => (int) $sales->units,
             'sales_lines' => (int) $sales->line_count,
             'missing_cost_lines' => (int) $sales->missing_cost,

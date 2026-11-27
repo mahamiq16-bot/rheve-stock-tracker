@@ -9,6 +9,11 @@ const links = [
   { to: '/scan', label: 'Scan sale' },
 ]
 
+const adminLinks = [
+  { to: '/expenses', label: 'Expenses' },
+  { to: '/profit-loss', label: 'Profit & loss' },
+]
+
 export default function Layout() {
   const [user, setUser] = useState(null)
   const navigate = useNavigate()
@@ -31,6 +36,8 @@ export default function Layout() {
     }
   }
 
+  const linkClass = ({ isActive }) => `nav-link${isActive ? ' active' : ''}`
+
   return (
     <div className="app">
       <aside className="sidebar">
@@ -38,23 +45,16 @@ export default function Layout() {
         <div className="nav-label">Stock</div>
         <nav>
           {links.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            >
+            <NavLink key={l.to} to={l.to} end={l.end} className={linkClass}>
               {l.label}
             </NavLink>
           ))}
-          {user?.role === 'admin' && (
-            <NavLink
-              to="/expenses"
-              className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
-            >
-              Expenses
-            </NavLink>
-          )}
+          {user?.role === 'admin' &&
+            adminLinks.map((l) => (
+              <NavLink key={l.to} to={l.to} className={linkClass}>
+                {l.label}
+              </NavLink>
+            ))}
         </nav>
       </aside>
 
