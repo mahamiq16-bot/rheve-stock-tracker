@@ -1,0 +1,61 @@
+# Runs the Laravel PHPUnit tests on every push and sends the results to Zephyr (Jira project SCRUM).
+# Needs one repository secret: ZEPHYR_TOKEN (Settings > Secrets and variables > Actions).
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:   # adds a "Run workflow" button on the Actions tab
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+
+    # A throwaway MySQL database for the tests, like the local rheve_stock_tracker_test database
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: password
+          MYSQL_DATABASE: rheve_stock_tracker_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -ppassword"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_USERNAME: root
+      DB_PASSWORD: password
+
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Set up PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_mysql, bcmath
+          coverage: none
+
+      - name: Install PHP packages
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Prepare Laravel
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run the tests
+        run: vendor/bin/phpunit --log-junit results.xml
+
+      - name: Send the results to Zephyr
+        if: always()   # also send them when a test fails, so Zephyr shows the failure
+        env:
+          ZEPHYR_TOKEN: ${{ secrets.ZEPHYR_TOKEN }}
+        run: python3 zephyr_upload.py --no-run --region de

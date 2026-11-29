@@ -25,3 +25,6 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Zephyr upload report (made by zephyr_upload.py)
+results.xml

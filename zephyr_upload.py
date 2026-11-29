@@ -77,6 +77,10 @@ def get_token() -> str:
     if looks_like_token(token):
         return token
 
+    if not sys.stdin.isatty():
+        # Running unattended (e.g. GitHub Actions): there is no clipboard or person to ask.
+        sys.exit("ZEPHYR_TOKEN is not set. On GitHub add it under Settings > Secrets and variables > Actions.")
+
     for attempt in range(3):
         token = clipboard_text()
         if looks_like_token(token):
@@ -143,10 +147,15 @@ def flatten_results() -> bytes:
 def upload(token: str, region: str, results: bytes) -> bool:
     """Uploads results.xml to one region. Returns False only if that region does not know the token."""
     stamp = datetime.datetime.now().strftime("%d %b %Y %H:%M")
-    cycle = {
-        "name": f"Automated PHPUnit run - {stamp}",
-        "description": "Laravel feature and unit tests run locally and uploaded with zephyr_upload.py",
-    }
+    commit = os.environ.get("GITHUB_SHA", "")[:7]
+    if commit:  # running in GitHub Actions
+        where = f"GitHub Actions, commit {commit}"
+        description = (f"Run automatically by GitHub Actions on push of commit {commit} "
+                       f"({os.environ.get('GITHUB_REF_NAME', '')}); uploaded with zephyr_upload.py")
+    else:
+        where = "local"
+        description = "Laravel feature and unit tests run locally and uploaded with zephyr_upload.py"
+    cycle = {"name": f"Automated PHPUnit run ({where}) - {stamp}", "description": description}
     body, content_type = multipart([
         ("file", RESULTS_FILE, results, "application/xml"),
         ("testCycle", "", json.dumps(cycle).encode(), "application/json"),
