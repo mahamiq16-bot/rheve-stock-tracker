@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import api from '../api'
 
 const links = [
+  { to: '/dashboard', label: 'Dashboard' },
   { to: '/products', label: 'Products', end: true },
   { to: '/products/new', label: 'Add product' },
   { to: '/products/import', label: 'Import CSV' },
@@ -12,6 +13,7 @@ const links = [
 const adminLinks = [
   { to: '/expenses', label: 'Expenses' },
   { to: '/profit-loss', label: 'Profit & loss' },
+  { to: '/launch-fund', label: 'Launch fund' },
 ]
 
 export default function Layout() {

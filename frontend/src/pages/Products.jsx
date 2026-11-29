@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import StockBadge from '../StockBadge'
 import api from '../api'
+import LogoLoader from './LogoLoader'
 
 const NONE = 'Uncategorised'
 
@@ -10,6 +11,8 @@ export default function Products() {
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('All')
+  const [searchParams, setSearchParams] = useSearchParams()
+  const stockFilter = searchParams.get('stock') // 'low', 'out' or nothing
   const navigate = useNavigate()
 
   useEffect(() => {
@@ -33,11 +36,17 @@ export default function Products() {
 
   const q = query.trim().toLowerCase()
   const visible = products.filter((p) => {
+    const qty = Number(p.quantity)
+    const reorder = Number(p.reorder_level)
+    const matchesStock =
+      stockFilter === 'out' ? qty <= 0
+        : stockFilter === 'low' ? (qty > 0 && qty <= reorder)
+          : true
     const inCategory = category === 'All' || (p.category?.name || NONE) === category
     const matches = q === ''
       || (p.name || '').toLowerCase().includes(q)
       || (p.sku || '').toLowerCase().includes(q)
-    return inCategory && matches
+    return matchesStock && inCategory && matches
   })
 
   const totalUnits = products.reduce((sum, p) => sum + Number(p.quantity || 0), 0)
@@ -59,7 +68,7 @@ export default function Products() {
         {actions}
       </div>
 
-      {loading && <p>Loading...</p>}
+      {loading && <LogoLoader label="Loading products" />}
 
       {!loading && products.length === 0 && (
         <div className="table-card"><p>No products yet</p></div>
@@ -81,6 +90,20 @@ export default function Products() {
               <div className="stat-label">Low or out of stock</div>
             </div>
           </div>
+
+          {stockFilter && (
+            <div
+              className="table-card"
+              style={{ padding: 12, marginBottom: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+            >
+              <span>
+                Showing {stockFilter === 'out' ? 'out-of-stock' : 'low-stock'} items ({visible.length})
+              </span>
+              <button type="button" className="secondary" onClick={() => setSearchParams({})}>
+                Show all products
+              </button>
+            </div>
+          )}
 
           <div className="catalog">
             <aside className="filters">

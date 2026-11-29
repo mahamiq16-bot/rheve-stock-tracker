@@ -17,7 +17,7 @@ export default function Login() {
     try {
       const res = await api.post('/login', form)
       localStorage.setItem('token', res.data.token)
-      navigate('/products')
+            navigate('/dashboard')
     } catch (err) {
       if (err.response?.status === 422) setErrors(err.response.data.errors)
       else if (err.response?.status === 401) setMessage(err.response.data.message)
