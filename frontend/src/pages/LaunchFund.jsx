@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import api from '../api';
 import LogoLoader from './LogoLoader';
+import ConfirmDialog from './ConfirmDialog';
 
 const money = (n) => (n < 0 ? '-Rs ' : 'Rs ') + Math.abs(Number(n)).toLocaleString();
 
@@ -13,6 +14,7 @@ export default function LaunchFund() {
   const [blocked, setBlocked] = useState(false);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [toRemove, setToRemove] = useState(null);
 
   const apply = (d) => {
     setData(d);
@@ -53,8 +55,9 @@ export default function LaunchFund() {
     }
   };
 
-  const remove = async (month) => {
-    if (!window.confirm(`Remove the amount recorded for ${month}?`)) return;
+  const remove = async () => {
+    const month = toRemove;
+    setToRemove(null);
     try {
       const res = await api.delete(`/launch-fund/contributions/${month}`);
       apply(res.data);
@@ -148,13 +151,23 @@ export default function LaunchFund() {
                 <td>{c.month}</td>
                 <td style={{ textAlign: 'right' }}>{money(c.amount)}</td>
                 <td style={{ textAlign: 'right' }}>
-                  <button type="button" className="secondary" onClick={() => remove(c.month)}>Remove</button>
+                  <button type="button" className="secondary" onClick={() => setToRemove(c.month)}>Remove</button>
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+
+      <ConfirmDialog
+        open={toRemove !== null}
+        title="Remove amount"
+        message={`Remove the amount recorded for ${toRemove}? The total saved and the progress bar will go down.`}
+        confirmLabel="Remove"
+        danger
+        onConfirm={remove}
+        onCancel={() => setToRemove(null)}
+      />
     </div>
   );
 }

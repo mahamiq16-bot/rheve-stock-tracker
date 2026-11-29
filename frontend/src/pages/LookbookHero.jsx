@@ -113,7 +113,7 @@ export default function LookbookHero({ units, needRestock }) {
       </div>
 
       {!videoReady && photos.length > 1 && (
-        <div style={{ position: 'absolute', right: 24, bottom: 24, display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ position: 'absolute', right: 24, top: 24, display: 'flex', alignItems: 'center', gap: 10 }}>
           <button type="button" aria-label="Previous photo" style={arrow} onClick={() => go(-1)}>&lsaquo;</button>
           {photos.map((src, i) => (
             <button

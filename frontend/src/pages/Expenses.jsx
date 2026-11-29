@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import api from '../api';
+import ConfirmDialog from './ConfirmDialog';
 
 const CATEGORIES = ['Rent', 'Salaries', 'Marketing', 'Shipping', 'Packaging', 'Utilities', 'Other'];
 
@@ -23,6 +24,7 @@ export default function Expenses() {
   const [message, setMessage] = useState('');
   const [blocked, setBlocked] = useState(false);
   const [search, setSearch] = useState('');
+  const [toDelete, setToDelete] = useState(null);
 
   const load = () => {
     api.get('/expenses', { params: { month } })
@@ -68,8 +70,9 @@ export default function Expenses() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const remove = (x) => {
-    if (!window.confirm(`Delete this ${x.category} expense of ${money(x.amount)}?`)) return;
+  const remove = () => {
+    const x = toDelete;
+    setToDelete(null);
     api.delete(`/expenses/${x.id}`).then(() => { setMessage('Expense deleted.'); load(); });
   };
 
@@ -123,9 +126,9 @@ export default function Expenses() {
       {message && <p style={{ color: '#1b6e2d' }}>{message}</p>}
 
       <div className="stats">
-        <div className="stat"><div className="num">{money(data.totals.overall)}</div><div className="label">Total this month</div></div>
+        <div className="stat"><div className="stat-value">{money(data.totals.overall)}</div><div className="stat-label">Total this month</div></div>
         {categories.map(([name, total]) => (
-          <div className="stat" key={name}><div className="num">{money(total)}</div><div className="label">{name}</div></div>
+          <div className="stat" key={name}><div className="stat-value">{money(total)}</div><div className="stat-label">{name}</div></div>
         ))}
       </div>
 
@@ -193,7 +196,7 @@ export default function Expenses() {
                 <td>
                   <a href="#edit" onClick={(e) => { e.preventDefault(); startEdit(x); }}>Edit</a>
                   {' · '}
-                  <a href="#delete" onClick={(e) => { e.preventDefault(); remove(x); }}>Delete</a>
+                  <a href="#delete" onClick={(e) => { e.preventDefault(); setToDelete(x); }}>Delete</a>
                 </td>
               </tr>
             ))}
@@ -221,6 +224,16 @@ export default function Expenses() {
           </strong>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={toDelete !== null}
+        title="Delete expense"
+        message={toDelete ? `Delete this ${toDelete.category} expense of ${money(toDelete.amount)}? This cannot be undone.` : ''}
+        confirmLabel="Delete"
+        danger
+        onConfirm={remove}
+        onCancel={() => setToDelete(null)}
+      />
     </div>
   );
 }
