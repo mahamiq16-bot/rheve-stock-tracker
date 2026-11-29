@@ -4,6 +4,28 @@ import api from '../api'
 
 const REASONS = ['Sale', 'Damaged', 'Return to supplier', 'Other']
 
+// Rheve's printed labels hold a short code in the barcode: the SKU without "RHV", dashes or
+// slashes, followed by a 4-digit unit number. RHV-WP-01-BLK-26 unit 0001 scans as WP01BLK260001.
+const compact = (s) => (s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^RHV/, '')
+
+// Finds the product for a scanned or typed code: exact SKU first, then the label's short code.
+const findByCode = (list, raw) => {
+  const exact = list.find((p) => (p.sku || '').toUpperCase() === raw)
+  if (exact) return { product: exact }
+
+  const c = compact(raw)
+  if (!c) return {}
+  const keys = [c]
+  if (c.length > 4 && /\d{4}$/.test(c)) keys.push(c.slice(0, -4)) // drop the unit number
+
+  for (const key of keys) {
+    const hits = list.filter((p) => compact(p.sku) === key)
+    if (hits.length === 1) return { product: hits[0] }
+    if (hits.length > 1) return { ambiguous: true }
+  }
+  return {}
+}
+
 export default function ScanOut() {
   const [products, setProducts] = useState([])
   const [code, setCode] = useState('')
@@ -48,12 +70,17 @@ export default function ScanOut() {
     const sku = code.trim().toUpperCase()
     if (!sku) return
 
-    let product = products.find((p) => (p.sku || '').toUpperCase() === sku)
-    if (!product && suggestions.length === 1) product = suggestions[0]
+    const found = findByCode(products, sku)
+    let product = found.product
+    if (!product && !found.ambiguous && suggestions.length === 1) product = suggestions[0]
 
     setCode('')
+    if (found.ambiguous) {
+      setResult({ ok: false, text: `More than one product matches ${sku}. Type the full SKU instead.` })
+      return
+    }
     if (!product) {
-      setResult({ ok: false, text: 'No product with this SKU.' })
+      setResult({ ok: false, text: `No product with this SKU (${sku}).` })
       return
     }
     addProduct(product)
